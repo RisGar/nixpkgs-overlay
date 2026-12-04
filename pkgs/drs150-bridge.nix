@@ -9,8 +9,8 @@ let
   src = fetchFromGitHub {
     owner = "RisGar";
     repo = "drs150-bridge";
-    rev = "929d806e1013079ac45622e334e51550a656c581";
-    hash = "sha256-zPQiLDPEF313mNykAm4cbP11h9WAlJ95Yi+ZA8vgrmM=";
+    rev = "8b6e66d88d00bb9b1fd5390bb2c5d8c2f1bc19b8";
+    hash = "sha256-upFzofRJ3+VCjV3eB4EzUFTN3oxGlecol/O8P3xRa6c=";
   };
 
   rust = rust-bin.stable.latest.default.override {

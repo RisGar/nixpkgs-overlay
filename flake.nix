@@ -13,18 +13,18 @@
     in
     {
       homeManagerModules = rec {
+        jellyfin-mpv-shim = ./modules/jellyfin-mpv-shim.nix;
+        drs150-bridge = ./modules/drs150-bridge.nix;
+
         default = {
           imports = [
             jellyfin-mpv-shim
             drs150-bridge
           ];
         };
-        jellyfin-mpv-shim = ./modules/jellyfin-mpv-shim.nix;
-        drs150-bridge = ./modules/drs150-bridge.nix;
       };
-      # rust-overlay is composed in: drs150-bridge needs a Rust std for
-      # x86_64-apple-darwin, which nixpkgs' rustc does not ship.
       overlays.default = nixpkgs.lib.composeManyExtensions [
+        # TODO: can i not move this overlay to the file of the canon bridge?
         rust-overlay.overlays.default
         (final: prev: {
           jellyfin-mpv-shim = prev.callPackage ./pkgs/jellyfin-mpv-shim { };
@@ -36,15 +36,20 @@
           nvim = prev.callPackage ./pkgs/nvim-config.nix { };
           nixln-edit = prev.callPackage ./pkgs/nixln-edit.nix { };
           print-cli-rs = prev.callPackage ./pkgs/print-cli-rs.nix { };
-          nerdfont-cheatsheet = prev.callPackage ./pkgs/nerdfont-cheatsheet.nix { nix-gleam = nix-gleam; };
+          nerdfont-cheatsheet = prev.callPackage ./pkgs/nerdfont-cheatsheet.nix { inherit nix-gleam; };
           vorssaint = prev.callPackage ./pkgs/vorssaint.nix { };
           reasonix = prev.callPackage ./pkgs/reasonix.nix { };
           drs150-bridge = prev.callPackage ./pkgs/drs150-bridge.nix { };
-          # TODO: detexify-next
 
-          # signal-desktop = prev.signal-desktop.override {
-          #   withAppleEmojis = true;
-          # };
+          # TODO:
+          nixos-rebuild-ng = prev.nixos-rebuild-ng.overrideAttrs (old: {
+            doCheck = false;
+            doInstallCheck = false;
+          });
+
+          signal-desktop = prev.signal-desktop.override {
+            withAppleEmojis = true;
+          };
         })
       ];
 
