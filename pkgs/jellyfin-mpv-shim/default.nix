@@ -40,15 +40,12 @@ python3Packages.buildPythonApplication (finalAttrs: {
     with python3Packages;
     [
       jellyfin-apiclient-python
+      (python3Packages.mpv.overridePythonAttrs (_: {
+        doCheck = !stdenv.hostPlatform.isDarwin;
+      }))
       pillow
       python-mpv-jsonipc
       requests
-
-      # fails otherwise
-      python3Packages.mpv.overrideAttrs
-      (_: {
-        dontUsePytestCheck = true;
-      })
 
       # gui + mirror dependencies
       pystray
