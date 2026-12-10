@@ -105,7 +105,8 @@ let
 in
 stdenv.mkDerivation {
   pname = "margin";
-  inherit version;
+  # declared on the wrapper as well, so the update script and nix-update can tell which source this package follows
+  inherit src version;
 
   dontUnpack = true;
 
