@@ -39,6 +39,7 @@
           nerdfont-cheatsheet = prev.callPackage ./pkgs/nerdfont-cheatsheet.nix { inherit nix-gleam; };
           vorssaint = prev.callPackage ./pkgs/vorssaint.nix { };
           reasonix = prev.callPackage ./pkgs/reasonix.nix { };
+          deepseek-harness = prev.callPackage ./pkgs/deepseek-harness { };
           drs150-bridge = prev.callPackage ./pkgs/drs150-bridge.nix { };
 
           # TODO:

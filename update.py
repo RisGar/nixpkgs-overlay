@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 import base64
 import glob
+import io
 import json
 import os
 import re
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import urllib.request
 
@@ -209,6 +211,109 @@ def prefetch_url_hash(url):
     return None
 
 
+# A tarball fetched straight from the npm registry, together with the hash
+# pinned next to it. The URL usually spells the version as `${version}`, so
+# the version is bumped through the file's own `version` attribute while only
+# the hash is rewritten in place.
+NPM_FETCHURL_RE = re.compile(
+    r'url = "(?P<url>https://registry\.npmjs\.org/'
+    r'(?P<name>@[^/"]+/[^/"]+|[^/@"]+)/-/[^"]+\.tgz)";'
+    r"(?P<gap>\s*)hash = \"(?P<hash>sha256-[^\"]+)\""
+)
+
+
+def get_npm_latest(pname):
+    """The (version, tarball_url) the npm registry tags as `latest`.
+
+    The registry is the upstream of an npm-installed CLI -- the project's
+    GitHub releases may lag it or be prereleases only -- so its `latest`
+    dist-tag is what such a package tracks.
+    """
+    req = urllib.request.Request(
+        f"https://registry.npmjs.org/{pname}",
+        headers={"User-Agent": "nix-update-script"},
+    )
+    try:
+        with urllib.request.urlopen(req) as response:
+            data = json.loads(response.read())
+    except Exception:
+        return None, None
+    latest = (data.get("dist-tags") or {}).get("latest")
+    if not latest:
+        return None, None
+    version = (data.get("versions") or {}).get(latest) or {}
+    return latest, (version.get("dist") or {}).get("tarball")
+
+
+def npm_lockfile(tarball_url):
+    """A package-lock.json for the release behind `tarball_url`, or None.
+
+    The published tarball ships no lockfile, and its devDependencies point at
+    unpublished @deepseek-ai packages (the registry answers E404), so the lock
+    is generated against the same stripped manifest the build uses -- npm is
+    taken from nixpkgs because the script runs with nothing but nix in scope.
+    """
+    try:
+        with urllib.request.urlopen(tarball_url) as response:
+            tarball = response.read()
+    except Exception as e:
+        print(f"Failed to download {tarball_url}: {e}")
+        return None
+
+    tmp = tempfile.mkdtemp(prefix="update-py-npm-")
+    try:
+        with tarfile.open(fileobj=io.BytesIO(tarball), mode="r:gz") as archive:
+            archive.extractall(tmp)
+        roots = [d for d in os.listdir(tmp) if os.path.isdir(os.path.join(tmp, d))]
+        if len(roots) != 1:
+            print(f"Unexpected layout in {tarball_url}: {roots}")
+            return None
+        root = os.path.join(tmp, roots[0])
+
+        manifest = os.path.join(root, "package.json")
+        with open(manifest, "r") as f:
+            pkg = json.load(f)
+        pkg.pop("devDependencies", None)
+        with open(manifest, "w") as f:
+            json.dump(pkg, f, indent=2)
+
+        nodejs = subprocess.run(
+            ["nix", "build", "--no-link", "--print-out-paths", "nixpkgs#nodejs"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if nodejs.returncode != 0:
+            print(f"Failed to get nodejs: {nodejs.stderr.strip()}")
+            return None
+        npm = os.path.join(nodejs.stdout.strip(), "bin", "npm")
+
+        result = subprocess.run(
+            [
+                npm,
+                "install",
+                "--package-lock-only",
+                "--ignore-scripts",
+                "--no-audit",
+                "--no-fund",
+            ],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            env={**os.environ, "HOME": tmp},
+        )
+        if result.returncode != 0:
+            print(f"Failed to generate package-lock.json: {result.stderr.strip()[:400]}")
+            return None
+        with open(os.path.join(root, "package-lock.json"), "r") as f:
+            return f.read()
+    except Exception as e:
+        print(f"Failed to generate package-lock.json: {e}")
+        return None
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 # Fixed-output hashes that cover a fetched dependency tree. Unlike `src`, their
 # values cannot be derived from upstream metadata -- nix has to run the fetcher
 # to learn them. Each attribute maps to the markers its derivation name carries
@@ -342,6 +447,99 @@ def get_pkg_data_for_file(filepath, all_data):
     return None
 
 
+def update_npm_file(filepath, content, pkg_data):
+    """Bump a package whose source is an npm-registry tarball.
+
+    Such a package carries no GitHub metadata to follow (its `src` is a
+    tarball rewritten into a build-ready tree), so the release to move to
+    comes from the registry's `latest` dist-tag. Bumping one also means
+    regenerating the vendored package-lock.json of the stripped manifest and
+    re-deriving `npmDepsHash`, which no upstream metadata covers.
+    """
+    match = NPM_FETCHURL_RE.search(content)
+    if not match:
+        return
+    pkg_name = match.group("name")
+
+    pinned_version = re.search(r'version = "([^"]+)"', content)
+    current_version = (
+        pinned_version.group(1) if pinned_version else pkg_data.get("version")
+    )
+    latest_version, tarball_url = get_npm_latest(pkg_name)
+
+    new_content = content
+    bumped = False
+    lock_path = os.path.join(os.path.dirname(filepath) or ".", "package-lock.json")
+    previous_lock = None
+    if os.path.exists(lock_path):
+        with open(lock_path, "r") as f:
+            previous_lock = f.read()
+
+    if not latest_version or not tarball_url:
+        print(f"[{filepath}] Skipping: cannot resolve {pkg_name} on the npm registry")
+    elif latest_version == current_version:
+        pass  # nothing to bump; the dependency hash is re-checked below
+    elif is_older_version(latest_version, current_version):
+        print(
+            f"[{filepath}] Skipping {pkg_name}: latest {latest_version} is older "
+            f"than current {current_version} (prerelease pinned?)"
+        )
+    else:
+        new_hash = prefetch_url_hash(tarball_url)
+        lockfile = npm_lockfile(tarball_url) if new_hash else None
+        if not new_hash or lockfile is None:
+            print(
+                f"[{filepath}] Skipping {pkg_name} {latest_version}: could not fetch "
+                "the tarball or generate its package-lock.json"
+            )
+        else:
+            new_content = new_content.replace(
+                f'version = "{current_version}"', f'version = "{latest_version}"'
+            )
+            # The URL keeps the `${version}` template it normally carries; a
+            # literal version in it is rewritten along with the hash.
+            new_content = NPM_FETCHURL_RE.sub(
+                lambda m: (
+                    f'url = "{m.group("url").replace(current_version, latest_version)}";'
+                    f'{m.group("gap")}hash = "{new_hash}"'
+                ),
+                new_content,
+            )
+            with open(lock_path, "w") as f:
+                f.write(lockfile)
+            bumped = True
+
+    # Re-check the fetched-dependency hash, exactly as the tail of update_file
+    # does for the go/cargo/npm hashes of other packages: it is not covered by
+    # any upstream metadata, so a toolchain or lockfile change leaves it stale
+    # without any version change to trigger an update.
+    pinned = re.search(r'npmDepsHash = "([^"]+)"', new_content)
+    fresh = (
+        probe_fod_hash(filepath, pkg_data.get("name"), "npmDepsHash", new_content)
+        if pinned
+        else None
+    )
+    if pinned and not fresh and bumped:
+        # A stale npmDepsHash does not build, so rather than leave the tree
+        # half-updated (new version and lockfile, old hash) roll it back.
+        if previous_lock is None:
+            os.remove(lock_path)
+        else:
+            with open(lock_path, "w") as f:
+                f.write(previous_lock)
+        print(f"[{filepath}] Skipping: could not derive npmDepsHash for {latest_version}")
+        return
+    if bumped:
+        print(f"[{filepath}] Updating version {current_version} -> {latest_version}...")
+    if fresh and fresh != pinned.group(1):
+        print(f"[{filepath}] Updating npmDepsHash {pinned.group(1)} -> {fresh}...")
+        new_content = new_content.replace(pinned.group(0), f'npmDepsHash = "{fresh}"')
+
+    if content != new_content:
+        with open(filepath, "w") as f:
+            f.write(new_content)
+
+
 def update_file(filepath, pkg_data):
     if not pkg_data or not pkg_data.get("src"):
         return
@@ -349,6 +547,12 @@ def update_file(filepath, pkg_data):
     src = pkg_data["src"]
     with open(filepath, "r") as f:
         content = f.read()
+
+    # A package sourced from the npm registry has no GitHub metadata to
+    # follow, so it is updated from the registry instead.
+    if NPM_FETCHURL_RE.search(content):
+        update_npm_file(filepath, content, pkg_data)
+        return
 
     new_content = content
     current_version = pkg_data.get("version")
