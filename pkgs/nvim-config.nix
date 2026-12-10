@@ -7,8 +7,8 @@ let
   src = fetchFromGitHub {
     owner = "RisGar";
     repo = "nvim-config";
-    rev = "8763fa4800dd3f41807595b07475fd09363e1438";
-    hash = "sha256-N6ct0yL3NITssdrd6LtjzOjhZTwhL//PwtSqrdzo1OM=";
+    rev = "271cec091a688ae3ae137e98b136dc476fb6d6d0";
+    hash = "sha256-2/mIyXV3V4qpSfNl7knI0P7Enn97DPVYMDxRInZ+9Ds=";
   };
 in
 (callPackage "${src}/default.nix" { }).overrideAttrs (old: {

@@ -11,14 +11,14 @@
 }:
 
 let
-  version = "0.2.2-rc.5";
+  version = "0.3.0-rc.2";
 
   src = runCommand "deepseek-harness-source" { nativeBuildInputs = [ jq ]; } ''
     mkdir -p $out
     tar -xzf ${
       fetchurl {
         url = "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-${version}.tgz";
-        hash = "sha256-Z9paPEWPRs0njg7satDjpE6Z/RMIfG8RobNiJokApSw=";
+        hash = "sha256-6nYyzlDeVy1Vq9JMo0coegTRHIswJRQKPmUoHtK89Dk=";
       }
     } -C $out --strip-components=1
     jq 'del(.devDependencies)' $out/package.json > $out/package.json.tmp
@@ -31,7 +31,7 @@ buildNpmPackage {
   inherit version src;
 
   npmDepsFetcherVersion = 2;
-  npmDepsHash = "sha256-Kq8lgwbFiR+oQVUKYrJ8EW6Vx+MW1GIP8rRZcwjywFw=";
+  npmDepsHash = "sha256-yV6XOluxPADwPAyXSORaP6HWpgi76L7m0nHlrogaF8g=";
 
   dontNpmBuild = true;
 
