@@ -41,6 +41,11 @@
           reasonix = prev.callPackage ./pkgs/reasonix.nix { };
           deepseek-harness = prev.callPackage ./pkgs/deepseek-harness { };
           drs150-bridge = prev.callPackage ./pkgs/drs150-bridge.nix { };
+          margin = prev.callPackage ./pkgs/margin.nix { };
+
+          vimPlugins = prev.vimPlugins // {
+            sense-nvim = prev.callPackage ./pkgs/sense-nvim.nix { };
+          };
 
           # TODO:
           nixos-rebuild-ng = prev.nixos-rebuild-ng.overrideAttrs (old: {
