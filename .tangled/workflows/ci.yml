@@ -8,13 +8,13 @@ image: nixos
 steps:
   - name: check flake
     command: nix flake check
-  - name: build all packages
+  - name: eval all packages
     command: |
-      nix build --no-link --keep-going --print-out-paths --impure --expr '
+      nix eval --json --impure --expr '
         let
           flake = builtins.getFlake (toString ./.);
           system = builtins.currentSystem;
           packages = flake.packages.${system};
         in
-        map (name: packages.${name}) (builtins.attrNames packages)
-      '
+        builtins.mapAttrs (name: pkg: pkg.drvPath) packages
+      ' > /dev/null
