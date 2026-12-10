@@ -203,11 +203,43 @@ def declared_rev(content, version):
     return f"{match.group(1)}{version}{match.group(2)}"
 
 
-def prefetch_url_hash(url):
-    cmd = ["nix", "store", "prefetch-file", "--json", url]
+def prefetch_url_hash(url, unpack=False):
+    cmd = ["nix", "store", "prefetch-file", "--json"]
+    if unpack:
+        # `fetchzip` hashes the unpacked tree, so the archive has to be
+        # unpacked here as well or the hash would not match it.
+        cmd.append("--unpack")
+    cmd.append(url)
     result = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if result.returncode == 0:
         return json.loads(result.stdout)["hash"]
+    return None
+
+
+# A repository archive fetched at one of its tags. Tangled, gitea, codeberg and
+# forgejo all serve `<remote>/archive/<ref>.tar.gz`, and a package hosted there
+# has no release API to ask -- the repository's tags are what it can follow.
+ARCHIVE_URL_RE = re.compile(
+    r"(?P<remote>https?://[^\"\s]+?)/archive/(?P<ref>[^/\"]+)"
+    r"\.(?:tar\.gz|tgz|tar\.xz|txz|tar\.bz2|zip)$"
+)
+
+
+def archive_source(content, evaluated_url):
+    """(url, remote, ref) of the repository archive a file fetches, or None.
+
+    The URL the file spells out is preferred over the one the fetcher reports:
+    a host that redirects (tangled serves a repository by DID) makes the fetched
+    URL point at the redirect target, while the file's own names the repository
+    whose tags the update follows.
+    """
+    candidates = re.findall(r'"(https?://[^"\s]+/archive/[^"\s]+)"', content)
+    if evaluated_url:
+        candidates.append(evaluated_url)
+    for url in candidates:
+        match = ARCHIVE_URL_RE.search(url)
+        if match:
+            return url, match.group("remote"), match.group("ref")
     return None
 
 
@@ -447,6 +479,50 @@ def get_pkg_data_for_file(filepath, all_data):
     return None
 
 
+def get_pkg_info_from_file(filepath):
+    """Source metadata for one package file, evaluated on its own.
+
+    The flake's package set only carries what the current system can build, so
+    a package for another platform -- margin is linux-only -- has no entry
+    there, and its source would never be followed. Evaluating the file directly
+    still finds it. A file that needs an argument the flake's overlay supplies
+    (`nix-gleam`, a `src` another package pins) fails to evaluate this way and
+    comes back as unknown, which leaves it untouched.
+    """
+    expr = f"""
+    let
+      flake = builtins.getFlake (toString ./.);
+      pkgs = flake.inputs.nixpkgs.legacyPackages.${{builtins.currentSystem}};
+      getInfo = p: let src = p.src or null; in {{
+        name = p.name or null;
+        pname = p.pname or null;
+        version = p.version or null;
+        src = if src != null then {{
+          owner = src.owner or null;
+          repo = src.repo or null;
+          rev = src.rev or null;
+          hash = src.outputHash or null;
+          url = src.url or null;
+          urls = src.urls or null;
+        }} else null;
+      }};
+      probe = builtins.tryEval (
+        getInfo (pkgs.callPackage (flake.outPath + {json.dumps("/" + filepath)}) {{ }})
+      );
+    in
+    if probe.success then probe.value else null
+    """
+    res = subprocess.run(
+        ["nix", "eval", "--json", "--impure", "--expr", expr],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if res.returncode != 0 or not res.stdout.strip():
+        return None
+    return json.loads(res.stdout)
+
+
 def update_npm_file(filepath, content, pkg_data):
     """Bump a package whose source is an npm-registry tarball.
 
@@ -565,6 +641,9 @@ def update_file(filepath, pkg_data):
     # (old, new) for the part of a release asset's name that differs beyond
     # the version, e.g. the short commit in Lightning-0.9.8-c04ea54-...zip.
     asset_rename = None
+    # (old, new) for an archive URL that spells its tag out literally instead
+    # of through `${version}`.
+    archive_rename = None
 
     try:
         if "fetchFromGitHub" in content and src.get("owner") and src.get("repo"):
@@ -674,6 +753,47 @@ def update_file(filepath, pkg_data):
                     new_hash = prefetch_url_hash(sdist_url)
                     if new_hash == current_hash:
                         new_hash = None
+
+        elif (archive := archive_source(content, src.get("url"))) is not None:
+            url, remote, ref = archive
+            # A ref spelled `${version}` follows the version attribute, so
+            # bumping that rewrites the URL; a literal ref has to be renamed
+            # in place (see `archive_rename` below).
+            versioned_ref = "${" in ref
+            tag, _ = get_latest_git_tag(remote)
+            if not tag:
+                print(f"[{filepath}] Skipping: no tags to follow in {remote}")
+            elif not VERSION_TAG_RE.match(tag):
+                print(f"[{filepath}] Skipping: newest tag {tag} is not a version")
+            elif current_version and tag.lstrip("vV") == current_version:
+                # Already on the newest tag; only the fetched-dependency hashes
+                # are re-checked below.
+                pass
+            elif current_version and is_older_version(tag, current_version):
+                print(
+                    f"[{filepath}] Skipping: latest tag {tag} is older than "
+                    f"current {current_version} (prerelease pinned?)"
+                )
+            else:
+                latest_version = tag.lstrip("vV")
+                if versioned_ref:
+                    new_url = re.sub(r"\$\{[^}]*version[^}]*\}", latest_version, url)
+                else:
+                    new_url = url.replace(f"archive/{ref}.", f"archive/{tag}.")
+                    archive_rename = (f"archive/{ref}.", f"archive/{tag}.")
+                if (
+                    f'version = "{current_version}"' not in content
+                    and archive_rename is None
+                ):
+                    print(
+                        f"[{filepath}] Skipping: cannot rewrite the archive ref "
+                        f"to {tag} in the file"
+                    )
+                else:
+                    new_hash = prefetch_url_hash(
+                        new_url,
+                        unpack="fetchzip" in content or "stripRoot" in content,
+                    )
 
         elif ("builtins.fetchGit" in content or "fetchGit" in content) and (
             src.get("url") or src.get("urls")
@@ -798,6 +918,13 @@ def update_file(filepath, pkg_data):
         )
         new_content = new_content.replace(asset_rename[0], asset_rename[1])
 
+    if archive_rename and archive_rename[0] in new_content:
+        print(
+            f"[{filepath}] Updating archive ref "
+            f"{archive_rename[0]} -> {archive_rename[1]}..."
+        )
+        new_content = new_content.replace(archive_rename[0], archive_rename[1])
+
     if new_hash and current_hash and new_hash != current_hash:
         pinned = f'hash = "{current_hash}"'
         if pinned in new_content:
@@ -831,7 +958,7 @@ def main():
 
     files = glob.glob("pkgs/*.nix") + glob.glob("pkgs/*/*.nix")
     for f in files:
-        data = get_pkg_data_for_file(f, all_data)
+        data = get_pkg_data_for_file(f, all_data) or get_pkg_info_from_file(f)
         update_file(f, data)
     print("Done checking all packages.")
 
