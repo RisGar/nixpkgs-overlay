@@ -14,10 +14,12 @@
     {
       nixosModules = rec {
         anilist-mal-sync = ./modules/anilist-mal-sync.nix;
+        margin = ./modules/margin.nix;
 
         default = {
           imports = [
             anilist-mal-sync
+            margin
           ];
         };
       };
