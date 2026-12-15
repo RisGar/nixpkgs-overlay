@@ -40,7 +40,7 @@ let
 
     outputHashMode = "recursive";
     outputHashAlgo = "sha256";
-    outputHash = "sha256-4R8CkzO0ny8s3e32+WSQcJKK01P8H8oBvx4uAYtcAYA=";
+    outputHash = "sha256-vpE+s6OX26oFdVL66l6ED33eKJJdAH8x5nlmKxQnql4=";
   };
 
   # astro SSR bundle
