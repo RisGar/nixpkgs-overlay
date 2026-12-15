@@ -83,7 +83,7 @@ let
     inherit version;
     src = "${src}/backend";
 
-    vendorHash = "sha256-UqT/uYfO/79dWErEw3MYQOWXLQiOGMndhXQFAYnPbro=";
+    vendorHash = "sha256-RoQH9wRtycAlIbpMbybr1g0eJnUi1q1sZivwc1Mpwp4=";
 
     # pure Go (pgx + goose), no cgo
     env.CGO_ENABLED = "0";
