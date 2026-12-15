@@ -90,6 +90,25 @@
           name: pkg: pkgs.lib.isDerivation pkg && pkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform pkg
         ) pkgs'
       );
+
+      nixpkgs-patched = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        pkgs.runCommand "nixpkgs-patched"
+          {
+            nativeBuildInputs = [ pkgs.git ];
+          }
+          ''
+            cp -R ${nixpkgs} $out
+            chmod -R u+w $out
+            cd $out
+            ${nixpkgs.lib.concatMapStringsSep "\n" (
+              patch: "git apply --whitespace=nowarn ${nixpkgs.lib.escapeShellArg "${patch}"}"
+            ) (nixpkgs.lib.filesystem.listFilesRecursive ./patches)}
+          ''
+      );
     };
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
