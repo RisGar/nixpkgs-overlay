@@ -12,6 +12,16 @@
       forAllSystems = nixpkgs.lib.genAttrs nixpkgs.lib.systems.flakeExposed;
     in
     {
+      nixosModules = rec {
+        anilist-mal-sync = ./modules/anilist-mal-sync.nix;
+
+        default = {
+          imports = [
+            anilist-mal-sync
+          ];
+        };
+      };
+
       homeManagerModules = rec {
         jellyfin-mpv-shim = ./modules/jellyfin-mpv-shim.nix;
         drs150-bridge = ./modules/drs150-bridge.nix;
@@ -23,6 +33,7 @@
           ];
         };
       };
+
       overlays.default = nixpkgs.lib.composeManyExtensions [
         # TODO: can i not move this overlay to the file of the canon bridge?
         rust-overlay.overlays.default
@@ -30,9 +41,6 @@
           jellyfin-mpv-shim = prev.callPackage ./pkgs/jellyfin-mpv-shim { };
           lightning-matrix-client = prev.callPackage ./pkgs/lightning-matrix-client { };
           dragterm = prev.callPackage ./pkgs/dragterm.nix { };
-          drucktool-utils = prev.callPackage ./pkgs/drucktool-utils.nix { };
-          create-thesis = prev.lib.addMetaAttrs { mainProgram = "create-thesis"; } final.drucktool-utils;
-          autonup = prev.lib.addMetaAttrs { mainProgram = "autonup"; } final.drucktool-utils;
           nvim = prev.callPackage ./pkgs/nvim-config.nix { };
           nixln-edit = prev.callPackage ./pkgs/nixln-edit.nix { };
           print-cli-rs = prev.callPackage ./pkgs/print-cli-rs.nix { };
@@ -42,10 +50,16 @@
           deepseek-harness = prev.callPackage ./pkgs/deepseek-harness { };
           drs150-bridge = prev.callPackage ./pkgs/drs150-bridge.nix { };
           margin = prev.callPackage ./pkgs/margin.nix { };
+          anilist-mal-sync = prev.callPackage ./pkgs/anilist-mal-sync.nix { };
 
           vimPlugins = prev.vimPlugins // {
             sense-nvim = prev.callPackage ./pkgs/sense-nvim.nix { };
           };
+
+          # TODO:
+          drucktool-utils = prev.callPackage ./pkgs/drucktool-utils.nix { };
+          create-thesis = prev.lib.addMetaAttrs { mainProgram = "create-thesis"; } final.drucktool-utils;
+          autonup = prev.lib.addMetaAttrs { mainProgram = "autonup"; } final.drucktool-utils;
 
           # TODO:
           nixos-rebuild-ng = prev.nixos-rebuild-ng.overrideAttrs (old: {
