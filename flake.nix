@@ -53,6 +53,7 @@
           drs150-bridge = prev.callPackage ./pkgs/drs150-bridge.nix { };
           margin = prev.callPackage ./pkgs/margin.nix { };
           anilist-mal-sync = prev.callPackage ./pkgs/anilist-mal-sync.nix { };
+          airband = prev.callPackage ./pkgs/airband.nix { };
 
           vimPlugins = prev.vimPlugins // {
             sense-nvim = prev.callPackage ./pkgs/sense-nvim.nix { };
