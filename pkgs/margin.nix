@@ -41,7 +41,7 @@ let
 
     outputHashMode = "recursive";
     outputHashAlgo = "sha256";
-    outputHash = lib.fakeHash;
+    outputHash = "sha256-4R8CkzO0ny8s3e32+WSQcJKK01P8H8oBvx4uAYtcAYA=";
   };
 
   # astro SSR bundle
@@ -84,7 +84,7 @@ let
     inherit version;
     src = "${src}/backend";
 
-    vendorHash = lib.fakeHash;
+    vendorHash = "sha256-UqT/uYfO/79dWErEw3MYQOWXLQiOGMndhXQFAYnPbro=";
 
     # pure Go (pgx + goose), no cgo
     env.CGO_ENABLED = "0";
