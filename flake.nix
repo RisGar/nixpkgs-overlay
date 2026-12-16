@@ -72,12 +72,6 @@
           create-thesis = prev.lib.addMetaAttrs { mainProgram = "create-thesis"; } final.drucktool-utils;
           autonup = prev.lib.addMetaAttrs { mainProgram = "autonup"; } final.drucktool-utils;
 
-          # TODO:
-          nixos-rebuild-ng = prev.nixos-rebuild-ng.overrideAttrs (old: {
-            doCheck = false;
-            doInstallCheck = false;
-          });
-
           signal-desktop = prev.signal-desktop.override {
             withAppleEmojis = true;
           };
