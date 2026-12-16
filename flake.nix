@@ -18,6 +18,10 @@
         rev = "3db7825736ec92878438c2c103c93f8ac8624658";
         narHash = "sha256-dR0aLMSANhqNWAgLybEcMKRf5ZNa4NVpm9hBx5p9hFA=";
       };
+
+      patchedNixpkgs = nixpkgs.lib.filter (p: nixpkgs.lib.hasSuffix ".patch" (baseNameOf p)) (
+        nixpkgs.lib.filesystem.listFilesRecursive ./patches
+      );
     in
     {
       nixosModules = rec {
@@ -107,9 +111,12 @@
             cp -R ${nixpkgs} $out
             chmod -R u+w $out
             cd $out
-            ${nixpkgs.lib.concatMapStringsSep "\n" (
-              patch: "git apply --whitespace=nowarn ${nixpkgs.lib.escapeShellArg "${patch}"}"
-            ) (nixpkgs.lib.filesystem.listFilesRecursive ./patches)}
+            ${nixpkgs.lib.concatMapStringsSep "\n"
+              (patch: "git apply --whitespace=nowarn ${nixpkgs.lib.escapeShellArg "${patch}"}")
+              nixpkgs.lib.filter
+              (p: nixpkgs.lib.hasSuffix ".patch" (baseNameOf p))
+              (nixpkgs.lib.filesystem.listFilesRecursive ./patches)
+            }
           ''
       );
     };
