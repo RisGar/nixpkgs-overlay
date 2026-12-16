@@ -10,6 +10,13 @@
     }:
     let
       forAllSystems = nixpkgs.lib.genAttrs nixpkgs.lib.systems.flakeExposed;
+      drs150-bridge-src = builtins.fetchTree {
+        type = "github";
+        owner = "RisGar";
+        repo = "drs150-bridge";
+        rev = "3db7825736ec92878438c2c103c93f8ac8624658";
+        narHash = "sha256-dR0aLMSANhqNWAgLybEcMKRf5ZNa4NVpm9hBx5p9hFA=";
+      };
     in
     {
       nixosModules = rec {
@@ -26,7 +33,7 @@
 
       homeManagerModules = rec {
         jellyfin-mpv-shim = ./modules/jellyfin-mpv-shim.nix;
-        drs150-bridge = ./modules/drs150-bridge.nix;
+        drs150-bridge = import "${drs150-bridge-src}/nix/module.nix";
 
         default = {
           imports = [
