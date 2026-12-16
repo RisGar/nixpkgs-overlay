@@ -10,7 +10,8 @@
     }:
     let
       forAllSystems = nixpkgs.lib.genAttrs nixpkgs.lib.systems.flakeExposed;
-      drs150-bridge-src = builtins.fetchTree {
+
+      drs150-bridge-src = fetchTree {
         type = "github";
         owner = "RisGar";
         repo = "drs150-bridge";
@@ -57,7 +58,7 @@
           vorssaint = prev.callPackage ./pkgs/vorssaint.nix { };
           reasonix = prev.callPackage ./pkgs/reasonix.nix { };
           deepseek-harness = prev.callPackage ./pkgs/deepseek-harness { };
-          drs150-bridge = prev.callPackage ./pkgs/drs150-bridge.nix { };
+          drs150-bridge = prev.callPackage ./pkgs/drs150-bridge.nix { src = drs150-bridge-src; };
           margin = prev.callPackage ./pkgs/margin.nix { };
           anilist-mal-sync = prev.callPackage ./pkgs/anilist-mal-sync.nix { };
           airband = prev.callPackage ./pkgs/airband.nix { };
