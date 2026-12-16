@@ -3,15 +3,16 @@
   stdenv,
   buildGoModule,
   bun,
-  fetchzip,
+  fetchFromTangled,
   nodejs_22,
   makeWrapper,
 }:
 let
   version = "0.3.13";
 
-  src = fetchzip {
-    url = "https://tangled.org/did:plc:vkuwxclzcu232btqul4nfln3/archive/v${version}.tar.gz";
+  src = fetchFromTangled {
+    did = "did:plc:vkuwxclzcu232btqul4nfln3";
+    tag = "v${version}";
     hash = "sha256-3r9ywvTGbV/kC3z2UZBP7ZSXUuI7FN1uVI0J6z/rJ1A=";
   };
 
