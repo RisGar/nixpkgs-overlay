@@ -8,12 +8,12 @@
   makeWrapper,
 }:
 let
-  version = "0.3.13";
+  version = "0.3.13-unstable-2026-07-28";
 
   src = fetchFromTangled {
     did = "did:plc:vkuwxclzcu232btqul4nfln3";
-    tag = "v${version}";
-    hash = "sha256-3r9ywvTGbV/kC3z2UZBP7ZSXUuI7FN1uVI0J6z/rJ1A=";
+    rev = "62853150e5d14bfe5ba3a0cf94ba2d5cceef1c5a";
+    hash = "sha256-zzosyMZxJnm7sPqiO1qn1OMqYX5bKszP3oEsDWGrLe8=";
   };
 
   # fixed-output derivation because bun has to reach the repo
@@ -41,7 +41,7 @@ let
 
     outputHashMode = "recursive";
     outputHashAlgo = "sha256";
-    outputHash = "sha256-vpE+s6OX26oFdVL66l6ED33eKJJdAH8x5nlmKxQnql4=";
+    outputHash = lib.fakeHash;
   };
 
   # astro SSR bundle
@@ -84,7 +84,7 @@ let
     inherit version;
     src = "${src}/backend";
 
-    vendorHash = "sha256-RoQH9wRtycAlIbpMbybr1g0eJnUi1q1sZivwc1Mpwp4=";
+    vendorHash = lib.fakeHash;
 
     # pure Go (pgx + goose), no cgo
     env.CGO_ENABLED = "0";
