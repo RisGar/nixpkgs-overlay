@@ -14,6 +14,7 @@
       nvim-config,
       print-cli-rs,
       sense-nvim,
+      lix,
       ...
     }:
     let
@@ -32,7 +33,14 @@
         };
       };
 
-      # not rec: the input and the module share the name
+      darwinModules = {
+        default = {
+          imports = [
+            lix.nixosModules.default
+          ];
+        };
+      };
+
       homeManagerModules = {
         jellyfin-mpv-shim = ./modules/jellyfin-mpv-shim.nix;
         drs150-bridge = drs150-bridge.homeModules.drs150-bridge;
@@ -48,51 +56,56 @@
       overlays.default = nixpkgs.lib.composeManyExtensions [
         # TODO: can i not move this overlay to the file of the canon bridge?
         rust-overlay.overlays.default
-        (final: prev: {
-          jellyfin-mpv-shim = prev.callPackage ./pkgs/jellyfin-mpv-shim { };
-          lightning-matrix-client = prev.callPackage ./pkgs/lightning-matrix-client { };
-          dragterm = prev.callPackage ./pkgs/dragterm.nix { };
-          nvim = nvim-config.packages.${prev.stdenv.hostPlatform.system}.nvim or null;
-          nixln-edit = nixln-edit.packages.${prev.stdenv.hostPlatform.system}.nixln-edit or null;
-          print-cli-rs = print-cli-rs.packages.${prev.stdenv.hostPlatform.system}.print-cli-rs or null;
-          nerdfont-cheatsheet =
-            nerdfont-cheatsheet.packages.${prev.stdenv.hostPlatform.system}.nerdfonts-cheatsheet or null;
-          vorssaint = prev.callPackage ./pkgs/vorssaint.nix { };
-          reasonix = llm-agents.packages.${prev.stdenv.hostPlatform.system}.reasonix or null;
-          deepseek-harness = prev.callPackage ./pkgs/deepseek-harness { };
-          drs150-bridge = drs150-bridge.packages.${prev.stdenv.hostPlatform.system}.default or null;
-          anilist-mal-sync = prev.callPackage ./pkgs/anilist-mal-sync.nix { };
-          airband = prev.callPackage ./pkgs/airband.nix { };
+        (
+          final: prev:
+          let
+            system = prev.stdenv.hostPlatform.system;
+          in
+          {
+            jellyfin-mpv-shim = prev.callPackage ./pkgs/jellyfin-mpv-shim { };
+            lightning-matrix-client = prev.callPackage ./pkgs/lightning-matrix-client { };
+            dragterm = prev.callPackage ./pkgs/dragterm.nix { };
+            nvim = nvim-config.packages.${system}.nvim;
+            nixln-edit = nixln-edit.packages.${system}.nixln-edit;
+            print-cli-rs = print-cli-rs.packages.${system}.print-cli-rs;
+            nerdfont-cheatsheet = nerdfont-cheatsheet.packages.${system}.nerdfonts-cheatsheet;
+            vorssaint = prev.callPackage ./pkgs/vorssaint.nix { };
+            reasonix = llm-agents.packages.${system}.reasonix;
+            deepseek-harness = prev.callPackage ./pkgs/deepseek-harness { };
+            drs150-bridge = drs150-bridge.packages.${system}.default;
+            anilist-mal-sync = prev.callPackage ./pkgs/anilist-mal-sync.nix { };
+            airband = prev.callPackage ./pkgs/airband.nix { };
 
-          spindle = tangled.packages.${prev.stdenv.hostPlatform.system}.spindle;
-          spindle-nixos-image = tangled.packages.${prev.stdenv.hostPlatform.system}.spindle-nixos-image;
+            spindle = tangled.packages.${system}.spindle;
+            spindle-nixos-image = tangled.packages.${system}.spindle-nixos-image;
 
-          # TODO: remove when https://tangled.org/ptr.pet/yumak/pulls/3/ is merged
-          knot-static = yumak.packages.${prev.stdenv.hostPlatform.system}.knot-static.overrideAttrs (old: {
-            buildInputs = (
-              (old.buildInputs or [ ])
-              ++ [
-                prev.aws-lc
-                prev.zstd
-              ]
-            );
-          });
-          knot-static-firehose =
-            yumak.packages.${prev.stdenv.hostPlatform.system}.knot-static-firehose or null;
+            # TODO: remove when https://tangled.org/ptr.pet/yumak/pulls/3/ is merged
+            knot-static = yumak.packages.${prev.stdenv.hostPlatform.system}.knot-static.overrideAttrs (old: {
+              buildInputs = (
+                (old.buildInputs or [ ])
+                ++ [
+                  prev.aws-lc
+                  prev.zstd
+                ]
+              );
+            });
+            knot-static-firehose =
+              yumak.packages.${prev.stdenv.hostPlatform.system}.knot-static-firehose or null;
 
-          vimPlugins = prev.vimPlugins // {
-            sense-nvim = sense-nvim.packages.${prev.stdenv.hostPlatform.system}.nvim-plugin or null;
-          };
+            vimPlugins = prev.vimPlugins // {
+              sense-nvim = sense-nvim.packages.${prev.stdenv.hostPlatform.system}.nvim-plugin or null;
+            };
 
-          # TODO:
-          # drucktool-utils = prev.callPackage ./pkgs/drucktool-utils.nix { };
-          # create-thesis = prev.lib.addMetaAttrs { mainProgram = "create-thesis"; } final.drucktool-utils;
-          # autonup = prev.lib.addMetaAttrs { mainProgram = "autonup"; } final.drucktool-utils;
+            # TODO:
+            # drucktool-utils = prev.callPackage ./pkgs/drucktool-utils.nix { };
+            # create-thesis = prev.lib.addMetaAttrs { mainProgram = "create-thesis"; } final.drucktool-utils;
+            # autonup = prev.lib.addMetaAttrs { mainProgram = "autonup"; } final.drucktool-utils;
 
-          signal-desktop = prev.signal-desktop.override {
-            withAppleEmojis = true;
-          };
-        })
+            signal-desktop = prev.signal-desktop.override {
+              withAppleEmojis = true;
+            };
+          }
+        )
       ];
 
       packages = forAllSystems (
@@ -184,6 +197,10 @@
     };
     print-cli-rs = {
       url = "github:RisGar/print-cli-rs";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    lix = {
+      url = "https://git.lix.systems/lix-project/lix/archive/main.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
