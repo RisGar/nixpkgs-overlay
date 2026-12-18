@@ -368,15 +368,17 @@ FOD_MISMATCH_RE = re.compile(
 )
 
 
-def probe_fod_hash(filepath, pkg_name, attr, content):
+def probe_fod_hash(filepath, attr, content):
     """Return the hash nix computes for `attr` in `content`, or None.
 
     The build runs on a throwaway copy of the tree (with `attr` set to a bogus
     hash) so the file in the repository is never left holding a dummy value,
     and the real hash is read back from the mismatch nix reports -- the same
-    procedure the nixpkgs manual describes for `vendorHash`.
+    procedure the nixpkgs manual describes for `npmDepsHash`. Only the package
+    file is evaluated, not the flake's package set: the latter would drag in
+    every flake input.
     """
-    if not pkg_name or attr not in FOD_HASH_ATTRS:
+    if attr not in FOD_HASH_ATTRS:
         return None
     pinned = re.search(rf'{attr} = "([^"]+)"', content)
     if not pinned:
@@ -394,10 +396,12 @@ def probe_fod_hash(filepath, pkg_name, attr, content):
         with open(os.path.join(root, filepath), "w") as f:
             f.write(content.replace(pinned.group(0), f'{attr} = "{FAKE_HASH}"'))
 
-        expr = (
-            f"(builtins.getFlake {json.dumps(os.path.abspath(root))})"
-            f".packages.${{builtins.currentSystem}}.{pkg_name}"
-        )
+        expr = f"""
+        let
+          flake = builtins.getFlake {json.dumps(os.path.abspath(root))};
+          pkgs = flake.inputs.nixpkgs.legacyPackages.${{builtins.currentSystem}};
+        in pkgs.callPackage (flake.outPath + {json.dumps("/" + filepath)}) {{ }}
+        """
         result = subprocess.run(
             ["nix", "build", "--no-link", "--impure", "--expr", expr],
             capture_output=True,
@@ -548,11 +552,7 @@ def update_npm_file(filepath, content, pkg_data):
     # any upstream metadata, so a toolchain or lockfile change leaves it stale
     # without any version change to trigger an update.
     pinned = re.search(r'npmDepsHash = "([^"]+)"', new_content)
-    fresh = (
-        probe_fod_hash(filepath, pkg_data.get("name"), "npmDepsHash", new_content)
-        if pinned
-        else None
-    )
+    fresh = probe_fod_hash(filepath, "npmDepsHash", new_content) if pinned else None
     if pinned and not fresh and bumped:
         # A stale npmDepsHash does not build, so rather than leave the tree
         # half-updated (new version and lockfile, old hash) roll it back.
@@ -875,7 +875,7 @@ def update_file(filepath, pkg_data):
         pinned = re.search(rf'{attr} = "([^"]+)"', new_content)
         if not pinned:
             continue
-        fresh = probe_fod_hash(filepath, pkg_data.get("name"), attr, new_content)
+        fresh = probe_fod_hash(filepath, attr, new_content)
         if fresh and fresh != pinned.group(1):
             print(f"[{filepath}] Updating {attr} {pinned.group(1)} -> {fresh}...")
             new_content = new_content.replace(pinned.group(0), f'{attr} = "{fresh}"')
