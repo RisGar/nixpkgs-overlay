@@ -6,7 +6,6 @@
       nixpkgs,
       rust-overlay,
       tangled,
-      tranquil,
       yumak,
       drs150-bridge,
       llm-agents,
@@ -27,7 +26,6 @@
         default = {
           imports = [
             anilist-mal-sync
-            tranquil.nixosModules.default
             yumak.nixosModules.knot-static
             tangled.nixosModules.spindle
           ];
@@ -151,10 +149,6 @@
     };
     tangled = {
       url = "git+https://tangled.org/did:plc:j5hmlfdrwkvtxm7cjmu7j2is?ref=master"; # TODO: pin to 1.20.3 when it releases
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    tranquil = {
-      url = "git+https://tangled.org/tranquil.farm/tranquil-pds?ref=v0.10.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     yumak = {
