@@ -4,27 +4,29 @@
   texlive,
   pdftk,
   ghostscript,
-  fetchFromGitLab,
 }:
 
 let
-  tex = texlive.withPackages (ps: with ps; [
-    scheme-basic
-    latexmk
-    geometry
-    pgf
-    pdfjam
-    pdfbook2
-  ]);
+  tex = texlive.withPackages (
+    ps: with ps; [
+      scheme-basic
+      latexmk
+      geometry
+      pgf
+      pdfjam
+      pdfbook2
+    ]
+  );
 in
-python3Packages.buildPythonApplication rec {
+python3Packages.buildPythonApplication {
   pname = "drucktool-utils";
-  version = "1.0.0";
+  version = "1.2.2";
   format = "setuptools";
 
-  src = builtins.fetchGit {
+  # repo needs credentials, so it cannot be a hash-pinned fetchgit
+  src = fetchGit {
     url = "https://git.fs.tum.de/drucktool/drucktool-utils.git";
-    rev = "062f612e3ecb1aafe59899aaca779acf6b07abee";
+    rev = "d1d28719b28b79d0927c0b417c4b3898d721b1ea";
   };
 
   postUnpack = ''
@@ -36,13 +38,14 @@ python3Packages.buildPythonApplication rec {
   '';
 
   makeWrapperArgs = [
-    "--prefix PATH : ${
-      lib.makeBinPath [
-        pdftk
-        ghostscript
-        tex
-      ]
-    }"
+    "--prefix"
+    "PATH"
+    ":"
+    (lib.makeBinPath [
+      pdftk
+      ghostscript
+      tex
+    ])
   ];
 
   meta = {

@@ -26,9 +26,6 @@
       ...
     }:
     let
-      # not lib.systems.flakeExposed: several inputs (llm-agents, tangled, the
-      # gleam/haskell chain behind nerdfont-cheatsheet) cannot even be evaluated
-      # for the exotic systems it lists, which breaks `nix flake check`
       systems = [
         "aarch64-darwin"
         "x86_64-linux"
@@ -120,10 +117,9 @@
                 null;
             knot-static-firehose = yumakPkgs.knot-static-firehose or null;
 
-            # TODO:
-            # drucktool-utils = prev.callPackage ./pkgs/drucktool-utils.nix { };
-            # create-thesis = prev.lib.addMetaAttrs { mainProgram = "create-thesis"; } final.drucktool-utils;
-            # autonup = prev.lib.addMetaAttrs { mainProgram = "autonup"; } final.drucktool-utils;
+            drucktool-utils = prev.callPackage ./pkgs/drucktool-utils.nix { };
+            create-thesis = prev.lib.addMetaAttrs { mainProgram = "create-thesis"; } final.drucktool-utils;
+            autonup = prev.lib.addMetaAttrs { mainProgram = "autonup"; } final.drucktool-utils;
 
             signal-desktop = prev.signal-desktop.override {
               withAppleEmojis = true;
