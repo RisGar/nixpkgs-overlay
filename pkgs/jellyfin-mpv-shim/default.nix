@@ -7,7 +7,7 @@
   mpv,
   wrapGAppsHook3 ? null,
 }:
-
+# TODO: remove when https://github.com/NixOS/nixpkgs/pull/604033 merges
 python3Packages.buildPythonApplication (finalAttrs: {
   pname = "jellyfin-mpv-shim";
   version = "3.3.0";

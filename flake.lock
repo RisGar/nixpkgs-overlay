@@ -39,17 +39,18 @@
         ]
       },
       "locked": {
-        "lastModified": 1797356963,
-        "narHash": "sha256-dR0aLMSANhqNWAgLybEcMKRf5ZNa4NVpm9hBx5p9hFA=",
-        "owner": "RisGar",
-        "repo": "drs150-bridge",
-        "rev": "3db7825736ec92878438c2c103c93f8ac8624658",
-        "type": "github"
+        "lastModified": 1797562332,
+        "narHash": "sha256-jnivyV4Q3F+gm9Im7Kg6zG9sJ7qoWcseDbYUR7GzpNU=",
+        "ref": "main",
+        "rev": "548d8e50674ff993199337778bf752af38938bab",
+        "revCount": 8,
+        "type": "git",
+        "url": "https://tangled.org/did:plc:wtgbpedg3wgp7xrg6cuyxkss"
       },
       "original": {
-        "owner": "RisGar",
-        "repo": "drs150-bridge",
-        "type": "github"
+        "ref": "main",
+        "type": "git",
+        "url": "https://tangled.org/did:plc:wtgbpedg3wgp7xrg6cuyxkss"
       }
     },
     "fenix": {
@@ -788,18 +789,15 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796122893,
-        "narHash": "sha256-yWdn0ZJynCd2MH6Phnh4CBRNBgvkEQt07eGAvPh0yQ8=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "0239e8531fa85b5e6c75eb4bac462c20a9aae230",
-        "type": "github"
+        "lastModified": 1797460341,
+        "narHash": "sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds=",
+        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1143916.23bf3288d87f/nixexprs.tar.zst?lastModified=1797460341&rev=23bf3288d87fd6d46b0f2ef6e7050b770839f5d6"
       },
       "original": {
-        "owner": "NixOS",
-        "ref": "nixpkgs-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
       }
     },
     "nixpkgs-go": {
@@ -1019,7 +1017,6 @@
         "rust-overlay": "rust-overlay",
         "sense-nvim": "sense-nvim",
         "tangled": "tangled",
-        "tranquil": "tranquil",
         "yumak": "yumak"
       }
     },
@@ -1064,11 +1061,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796466421,
-        "narHash": "sha256-INKS/ZtvjXLYYer6IiYuZWTOlThOO5mYU5YprZkA4jc=",
+        "lastModified": 1797495327,
+        "narHash": "sha256-iaVY4RPGul5aSYu0UtdPH+7OBt6kWplOWlSSPeeyqc0=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "3c1261f35bbe790053bfd44c4878ff968f70842e",
+        "rev": "d7247da512f137bc56f529511a0fea50ec0b37b3",
         "type": "github"
       },
       "original": {
@@ -1196,11 +1193,11 @@
         "timeless-fonts-src": "timeless-fonts-src"
       },
       "locked": {
-        "lastModified": 1797557377,
-        "narHash": "sha256-+ui2cjTZ6QCqgX5jPcGpVb0fL6Icr7nWC6JcAt62xHU=",
+        "lastModified": 1797562421,
+        "narHash": "sha256-XvK5O7iFbMcuxc/camev1OSKY16y825e8tdg5vhb2RQ=",
         "ref": "master",
-        "rev": "3957230573f71c4e9958ed594a8dd6a308e0cdfa",
-        "revCount": 7587,
+        "rev": "8834afb60f8518d955a4750748a496113c57bb1c",
+        "revCount": 7589,
         "type": "git",
         "url": "https://tangled.org/did:plc:j5hmlfdrwkvtxm7cjmu7j2is"
       },
@@ -1221,27 +1218,6 @@
       "original": {
         "type": "tarball",
         "url": "https://media.timeless.co/type/Timeless-Type-Family-1.094.zip"
-      }
-    },
-    "tranquil": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796739989,
-        "narHash": "sha256-awh86cu/Ujvi6iQOswgen4H3AeY37KZjvkgXz7nj1P0=",
-        "ref": "v0.10.0",
-        "rev": "fbfaf64198c9a5d404d99098091a2fac1778ad52",
-        "revCount": 778,
-        "type": "git",
-        "url": "https://tangled.org/tranquil.farm/tranquil-pds"
-      },
-      "original": {
-        "ref": "v0.10.0",
-        "type": "git",
-        "url": "https://tangled.org/tranquil.farm/tranquil-pds"
       }
     },
     "treefmt-nix": {
