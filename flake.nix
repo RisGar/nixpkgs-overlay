@@ -87,7 +87,6 @@
           {
             airband = prev.callPackage ./pkgs/airband.nix { };
             anilist-mal-sync = prev.callPackage ./pkgs/anilist-mal-sync.nix { };
-            deepseek-harness = prev.callPackage ./pkgs/deepseek-harness { };
             dragterm = prev.callPackage ./pkgs/dragterm.nix { };
             drs150-bridge = drs150-bridge.packages.${system}.default or null;
             jellyfin-mpv-shim = prev.callPackage ./pkgs/jellyfin-mpv-shim { };
