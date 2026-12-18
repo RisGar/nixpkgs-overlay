@@ -220,8 +220,9 @@ def prefetch_url_hash(url, unpack=False):
 # forgejo all serve `<remote>/archive/<ref>.tar.gz`, and a package hosted there
 # has no release API to ask -- the repository's tags are what it can follow.
 ARCHIVE_URL_RE = re.compile(
-    r"(?P<remote>https?://[^\"\s]+?)/archive/(?P<ref>[^/\"]+)"
-    r"\.(?:tar\.gz|tgz|tar\.xz|txz|tar\.bz2|zip)$"
+    r"(?P<remote>https?://[^\"\s]+?)/archive/"
+    r"(?P<ref>(?:refs/tags/)?[^/\"]+?)"
+    r"(?:\.(?:tar\.gz|tgz|tar\.xz|txz|tar\.bz2|zip))?$"
 )
 
 
@@ -335,7 +336,9 @@ def npm_lockfile(tarball_url):
             env={**os.environ, "HOME": tmp},
         )
         if result.returncode != 0:
-            print(f"Failed to generate package-lock.json: {result.stderr.strip()[:400]}")
+            print(
+                f"Failed to generate package-lock.json: {result.stderr.strip()[:400]}"
+            )
             return None
         with open(os.path.join(root, "package-lock.json"), "r") as f:
             return f.read()
@@ -349,12 +352,10 @@ def npm_lockfile(tarball_url):
 # Fixed-output hashes that cover a fetched dependency tree. Unlike `src`, their
 # values cannot be derived from upstream metadata -- nix has to run the fetcher
 # to learn them. Each attribute maps to the markers its derivation name carries
-# (see nixpkgs' build-support/{go,rust,node}), so a mismatch reported for some
-# *other* fixed-output derivation -- a stale `src`, say -- is not mistaken for
-# the one being probed.
+# (see nixpkgs' build-support/node), so a mismatch reported for some *other*
+# fixed-output derivation -- a stale `src`, say -- is not mistaken for the one
+# being probed.
 FOD_HASH_ATTRS = {
-    "vendorHash": ("go-modules",),
-    "cargoHash": ("-vendor", "cargo-deps"),
     "npmDepsHash": ("npm-deps",),
 }
 
@@ -435,60 +436,16 @@ def get_latest_git_tag(url):
     return best_tag, best_rev
 
 
-def get_all_pkg_info():
-    expr = """
-    with builtins;
-    let
-      flake = getFlake (toString ./.);
-      pkgs = flake.packages.${currentSystem};
-      getInfo = name: p: let src = if p ? src then p.src else null; in {
-        inherit name;
-        pname = p.pname or p.name or null;
-        version = p.version or null;
-        src = if src != null then {
-          owner = src.owner or null;
-          repo = src.repo or null;
-          rev = src.rev or null;
-          hash = src.outputHash or null;
-          url = src.url or null;
-          urls = src.urls or null;
-        } else null;
-      };
-    in mapAttrs getInfo pkgs
+def get_pkg_infos(files):
+    """Source metadata for the package files under `pkgs/`, keyed by file path.
+
+    Only those files are evaluated -- not the flake's package set, which mostly
+    comes from flake inputs with updaters of their own (`nix flake update`). A
+    file that does not evaluate against plain `pkgs` (it needs an argument the
+    overlay has to supply) comes back as None and is left untouched.
     """
-    cmd = ["nix", "eval", "--json", "--impure", "--expr", expr]
-    res = subprocess.run(cmd, capture_output=True, text=True, check=False)
-    if res.returncode != 0:
-        print("Failed to evaluate flake packages!")
-        return {}
-    return json.loads(res.stdout)
-
-
-def get_pkg_data_for_file(filepath, all_data):
-    base = os.path.basename(filepath)
-    name = (
-        os.path.basename(os.path.dirname(filepath))
-        if base == "default.nix"
-        else base.replace(".nix", "")
-    )
-    if name in all_data:
-        return all_data[name]
-    for v in all_data.values():
-        if v.get("pname") == name or v.get("pname") == name.replace("-", "_"):
-            return v
-    return None
-
-
-def get_pkg_info_from_file(filepath):
-    """Source metadata for one package file, evaluated on its own.
-
-    The flake's package set only carries what the current system can build, so
-    a package for another platform -- margin is linux-only -- has no entry
-    there, and its source would never be followed. Evaluating the file directly
-    still finds it. A file that needs an argument the flake's overlay supplies
-    (`nix-gleam`, a `src` another package pins) fails to evaluate this way and
-    comes back as unknown, which leaves it untouched.
-    """
+    # a Nix list: whitespace separated, unlike the JSON array json.dumps gives
+    nix_files = " ".join(json.dumps(f) for f in files)
     expr = f"""
     let
       flake = builtins.getFlake (toString ./.);
@@ -506,20 +463,21 @@ def get_pkg_info_from_file(filepath):
           urls = src.urls or null;
         }} else null;
       }};
-      probe = builtins.tryEval (
-        getInfo (pkgs.callPackage (flake.outPath + {json.dumps("/" + filepath)}) {{ }})
-      );
-    in
-    if probe.success then probe.value else null
+      probe = file: let
+        result = builtins.tryEval (
+          getInfo (pkgs.callPackage (flake.outPath + "/" + file) {{ }})
+        );
+      in if result.success then result.value else null;
+    in builtins.listToAttrs (map (file: {{
+      name = file;
+      value = probe file;
+    }}) [{nix_files}])
     """
-    res = subprocess.run(
-        ["nix", "eval", "--json", "--impure", "--expr", expr],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    cmd = ["nix", "eval", "--json", "--impure", "--expr", expr]
+    res = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if res.returncode != 0 or not res.stdout.strip():
-        return None
+        print("Failed to evaluate the package files!")
+        return {}
     return json.loads(res.stdout)
 
 
@@ -603,7 +561,9 @@ def update_npm_file(filepath, content, pkg_data):
         else:
             with open(lock_path, "w") as f:
                 f.write(previous_lock)
-        print(f"[{filepath}] Skipping: could not derive npmDepsHash for {latest_version}")
+        print(
+            f"[{filepath}] Skipping: could not derive npmDepsHash for {latest_version}"
+        )
         return
     if bumped:
         print(f"[{filepath}] Updating version {current_version} -> {latest_version}...")
@@ -698,37 +658,6 @@ def update_file(filepath, pkg_data):
                 if current_hash and f'hash = "{current_hash}"' in content:
                     new_hash = prefetch_hash(owner, repo, latest_rev)
 
-                # Rust packages that vendor their Cargo.lock for
-                # importCargoLock (pure eval cannot read it out of the fetched
-                # src) must keep the vendored copy in sync with the src rev;
-                # cargoRoot says where upstream keeps it.
-                lockfile = re.search(
-                    r"lockFile = \./([A-Za-z0-9_.-]+Cargo\.lock)", content
-                )
-                if lockfile:
-                    cargo_root = re.search(r'cargoRoot = "([^"]+)"', content)
-                    root_path = (cargo_root.group(1) + "/") if cargo_root else ""
-                    lock_url = (
-                        f"https://raw.githubusercontent.com/{owner}/{repo}/{latest_rev}"
-                        f"/{root_path}Cargo.lock"
-                    )
-                    dest = os.path.join(
-                        os.path.dirname(filepath) or ".", lockfile.group(1)
-                    )
-                    try:
-                        req = urllib.request.Request(
-                            lock_url, headers={"User-Agent": "nix-update-script"}
-                        )
-                        with urllib.request.urlopen(req, timeout=30) as response:
-                            lock_data = response.read()
-                        with open(dest, "wb") as f:
-                            f.write(lock_data)
-                        print(
-                            f"[{filepath}] Updated vendored Cargo.lock from rev {latest_rev}"
-                        )
-                    except Exception as e:
-                        print(f"[{filepath}] Failed to update vendored Cargo.lock: {e}")
-
         elif "fetchPypi" in content and current_hash:
             pypi_pname, pinned_version = parse_fetchpypi(content)
             pypi_pname = pypi_pname or (pkg_data.get("pname") or "").replace("-", "_")
@@ -779,8 +708,11 @@ def update_file(filepath, pkg_data):
                 if versioned_ref:
                     new_url = re.sub(r"\$\{[^}]*version[^}]*\}", latest_version, url)
                 else:
-                    new_url = url.replace(f"archive/{ref}.", f"archive/{tag}.")
-                    archive_rename = (f"archive/{ref}.", f"archive/{tag}.")
+                    # keep a `refs/tags/` prefix (tangled serves those) and any
+                    # file extension; only the ref itself changes
+                    prefix = ref.rsplit("/", 1)[0] + "/" if "/" in ref else ""
+                    archive_rename = (f"archive/{ref}", f"archive/{prefix}{tag}")
+                    new_url = url.replace(*archive_rename)
                 if (
                     f'version = "{current_version}"' not in content
                     and archive_rename is None
@@ -792,7 +724,10 @@ def update_file(filepath, pkg_data):
                 else:
                     new_hash = prefetch_url_hash(
                         new_url,
-                        unpack="fetchzip" in content or "stripRoot" in content,
+                        unpack=any(
+                            fetcher in content
+                            for fetcher in ("fetchzip", "stripRoot", "fetchFromTangled")
+                        ),
                     )
 
         elif ("builtins.fetchGit" in content or "fetchGit" in content) and (
@@ -951,15 +886,14 @@ def update_file(filepath, pkg_data):
 
 
 def main():
-    print("Evaluating packages")
-    all_data = get_all_pkg_info()
-    if not all_data:
+    files = sorted(glob.glob("pkgs/*.nix") + glob.glob("pkgs/*/*.nix"))
+    print(f"Evaluating {len(files)} package files")
+    data = get_pkg_infos(files)
+    if not data:
         return
 
-    files = glob.glob("pkgs/*.nix") + glob.glob("pkgs/*/*.nix")
     for f in files:
-        data = get_pkg_data_for_file(f, all_data) or get_pkg_info_from_file(f)
-        update_file(f, data)
+        update_file(f, data.get(f))
     print("Done checking all packages.")
 
 
