@@ -32,6 +32,10 @@
         "aarch64-linux"
       ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
+
+      patches = nixpkgs.lib.filter (p: nixpkgs.lib.hasSuffix ".patch" (baseNameOf p)) (
+        nixpkgs.lib.filesystem.listFilesRecursive ./patches
+      );
     in
     {
       nixosModules = {
@@ -131,26 +135,25 @@
 
       nixpkgs-patched = forAllSystems (
         system:
-        let
-          pkgs = nixpkgs.legacyPackages.${system};
-        in
-        pkgs.runCommand "nixpkgs-patched"
-          {
-            nativeBuildInputs = [ pkgs.git ];
-          }
-          ''
-            cp -R ${nixpkgs} $out
-            chmod -R u+w $out
-            cd $out
-            ${nixpkgs.lib.concatMapStringsSep "\n"
-              (patch: "git apply --whitespace=nowarn ${nixpkgs.lib.escapeShellArg "${patch}"}")
-              (
-                nixpkgs.lib.filter (p: nixpkgs.lib.hasSuffix ".patch" (baseNameOf p)) (
-                  nixpkgs.lib.filesystem.listFilesRecursive ./patches
-                )
-              )
+        # when there is nothing to apply, return nixpkgs to save nix store storage
+        if patches == [ ] then
+          nixpkgs
+        else
+          let
+            pkgs = nixpkgs.legacyPackages.${system};
+          in
+          pkgs.runCommand "nixpkgs-patched"
+            {
+              nativeBuildInputs = [ pkgs.git ];
             }
-          ''
+            ''
+              cp -R ${nixpkgs} $out
+              chmod -R u+w $out
+              cd $out
+              ${nixpkgs.lib.concatMapStringsSep "\n" (
+                patch: "git apply --whitespace=nowarn ${nixpkgs.lib.escapeShellArg "${patch}"}"
+              ) patches}
+            ''
       );
 
       taps = { inherit homebrew-core homebrew-cask; };
