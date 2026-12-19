@@ -82,7 +82,6 @@
           final: prev:
           let
             system = prev.stdenv.hostPlatform.system;
-            yumakPkgs = yumak.packages.${system} or { };
           in
           {
             airband = prev.callPackage ./pkgs/airband.nix { };
@@ -100,21 +99,8 @@
             spindle-nixos-image = tangled.packages.${system}.spindle-nixos-image or null;
             vorssaint = prev.callPackage ./pkgs/vorssaint.nix { };
 
-            # TODO: remove when https://tangled.org/ptr.pet/yumak/pulls/3/ is merged
-            knot-static =
-              if yumakPkgs ? knot-static then
-                yumakPkgs.knot-static.overrideAttrs (old: {
-                  buildInputs = (
-                    (old.buildInputs or [ ])
-                    ++ [
-                      prev.aws-lc
-                      prev.zstd
-                    ]
-                  );
-                })
-              else
-                null;
-            knot-static-firehose = yumakPkgs.knot-static-firehose or null;
+            knot-static = yumak.packages.${system}.default null;
+            knot-static-firehose = yumak.packages.${system}.knot-static-firehose or null;
 
             drucktool-utils = prev.callPackage ./pkgs/drucktool-utils.nix { };
             create-thesis = prev.lib.addMetaAttrs { mainProgram = "create-thesis"; } final.drucktool-utils;
