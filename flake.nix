@@ -23,6 +23,7 @@
       stylix,
       tangled,
       yumak,
+      atcode,
       ...
     }:
     let
@@ -102,9 +103,9 @@
             spindle = tangled.packages.${system}.spindle or null;
             spindle-nixos-image = tangled.packages.${system}.spindle-nixos-image or null;
             vorssaint = prev.callPackage ./pkgs/vorssaint.nix { };
-
-            knot-static = yumak.packages.${system}.default null;
+            knot-static = yumak.packages.${system}.default or null;
             knot-static-firehose = yumak.packages.${system}.knot-static-firehose or null;
+            atcode = atcode.packages.${system}.default or null;
 
             drucktool-utils = prev.callPackage ./pkgs/drucktool-utils.nix { };
             create-thesis = prev.lib.addMetaAttrs { mainProgram = "create-thesis"; } final.drucktool-utils;
@@ -173,6 +174,10 @@
     };
     tangled = {
       url = "git+https://tangled.org/did:plc:j5hmlfdrwkvtxm7cjmu7j2is?ref=master"; # TODO: pin to 1.20.3 when it releases
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    atcode = {
+      url = "git+https://tangled.org/did:plc:7skyopptekm4xj35paq3yaso?ref=main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     yumak = {
