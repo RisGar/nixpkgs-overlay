@@ -206,6 +206,7 @@
     nvim-config = {
       url = "github:RisGar/nvim-config";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.atcode.follows = "atcode";
     };
     print-cli-rs = {
       url = "github:RisGar/print-cli-rs";

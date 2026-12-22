@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797922965,
-        "narHash": "sha256-+Lg+joeJK/I6PcIWS1pdiHzj5GtRBXSjzAATdr0ouUc=",
+        "lastModified": 1797961153,
+        "narHash": "sha256-wlgFReNsoVYXpWQfUY8Dj8eNxtZ9RSnu8/X7+DezXV0=",
         "ref": "main",
-        "rev": "b31196d7112fa967076418fa3ef0b822fb7b9e61",
-        "revCount": 10,
+        "rev": "c095cf6487afcfe6bf53b01df47c786650cfb551",
+        "revCount": 15,
         "type": "git",
         "url": "https://tangled.org/did:plc:7skyopptekm4xj35paq3yaso"
       },
@@ -487,11 +487,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797920665,
-        "narHash": "sha256-yZuW6rHmTeupJsav/wrLQDd98EelpRHY67BN71h4G/A=",
+        "lastModified": 1797947730,
+        "narHash": "sha256-k43TF/UcOVGea9bDjoanhevvhwjc2xe+JACCdN8cMys=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "69436795f4d77a0db0af50be012a19f746a44517",
+        "rev": "2bceff1495c3d01fd16f646361c7916b4c1a577c",
         "type": "github"
       },
       "original": {
@@ -503,11 +503,11 @@
     "homebrew-cask": {
       "flake": false,
       "locked": {
-        "lastModified": 1797931049,
-        "narHash": "sha256-Z8QQuugDWOjUP13li+AdK53z/YhkL8lFt8NfNQvVMtQ=",
+        "lastModified": 1797959972,
+        "narHash": "sha256-AnrSVx7CN86sN04+9Jx/a0ODfOg5qUBIkfMW+Jp8lR0=",
         "owner": "homebrew",
         "repo": "homebrew-cask",
-        "rev": "32b0b92767bd7b4a1225cd4154d550ca49b74068",
+        "rev": "8b831eced57ef5c6a914fa65985f4b4051317a70",
         "type": "github"
       },
       "original": {
@@ -519,11 +519,11 @@
     "homebrew-core": {
       "flake": false,
       "locked": {
-        "lastModified": 1797930657,
-        "narHash": "sha256-OKBsXxLpG4ER9pv2eamMN+tLtkyR/KBAWWFHcptQCmA=",
+        "lastModified": 1797960806,
+        "narHash": "sha256-198qZIWtO1diI63B9bi6AYRnm4fWdp9WE991SV9ck4U=",
         "owner": "homebrew",
         "repo": "homebrew-core",
-        "rev": "ed6580be98ee3ffcaad4f7459b239f3ec555cf93",
+        "rev": "21084155a3a3c418e5e91d7ca04c7a76ba90a8a2",
         "type": "github"
       },
       "original": {
@@ -944,16 +944,19 @@
     },
     "nvim-config": {
       "inputs": {
+        "atcode": [
+          "atcode"
+        ],
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1797929458,
-        "narHash": "sha256-PQOWucyjkCHrtvYjxgFJnaQqCHHE2oECGLv2QMllwo4=",
+        "lastModified": 1797961789,
+        "narHash": "sha256-RxfhfJS5ywQ+wmJBplVuVMxmllEbTMaCjMojNksz5EE=",
         "owner": "RisGar",
         "repo": "nvim-config",
-        "rev": "d9bc9c17563a192b3bed450f4dcdde7251d394b4",
+        "rev": "e951badfa56a5ec324120149404cb6208ff17b31",
         "type": "github"
       },
       "original": {
@@ -1242,11 +1245,11 @@
         "timeless-fonts-src": "timeless-fonts-src"
       },
       "locked": {
-        "lastModified": 1797916167,
-        "narHash": "sha256-56QnUxXNYGTCDgYkdbmFFj5nimqiGcYJAmNeumgZbSU=",
+        "lastModified": 1797961405,
+        "narHash": "sha256-E1R7NhQ0CV29sGf1UwuQhkIbL6rWiJrSOVmVkUAGNlQ=",
         "ref": "master",
-        "rev": "5e76b119d4e3974cc1147b495144cbec640765dd",
-        "revCount": 7685,
+        "rev": "33b5d2576cb9e08685ea6083390891997fcfdfb7",
+        "revCount": 7698,
         "type": "git",
         "url": "https://tangled.org/did:plc:j5hmlfdrwkvtxm7cjmu7j2is"
       },
