@@ -94,6 +94,7 @@
             jellyfin-mpv-shim = prev.callPackage ./pkgs/jellyfin-mpv-shim { };
             lightning-matrix-client = prev.callPackage ./pkgs/lightning-matrix-client { };
             nerdfont-cheatsheet = nerdfont-cheatsheet.packages.${system}.nerdfonts-cheatsheet;
+            pdfcraft = prev.callPackage ./pkgs/pdfcraft.nix { pdfcraft = prev.pdfcraft; };
             nixln-edit = nixln-edit.packages.${system}.nixln-edit;
             nvim = nvim-config.packages.${system}.nvim;
             print-cli-rs = print-cli-rs.packages.${system}.print-cli-rs;
