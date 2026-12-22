@@ -8,7 +8,6 @@
       home-manager,
       homebrew-cask,
       homebrew-core,
-      lix,
       llm-agents,
       nerdfont-cheatsheet,
       nix-homebrew,
@@ -58,7 +57,6 @@
           imports = [
             home-manager.darwinModules.default
             nix-homebrew.darwinModules.default
-            lix.darwinModules.default
             sops-nix.darwinModules.sops
           ];
         };
@@ -116,6 +114,14 @@
             };
           }
         )
+        (final: prev: {
+          inherit (prev.lixPackageSets.stable)
+            nixpkgs-review
+            nix-eval-jobs
+            nix-fast-build
+            colmena
+            ;
+        })
       ];
 
       packages = forAllSystems (
@@ -210,10 +216,6 @@
     };
     print-cli-rs = {
       url = "github:RisGar/print-cli-rs";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    lix = {
-      url = "https://git.lix.systems/lix-project/lix/archive/main.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     sops-nix = {
